@@ -1,0 +1,192 @@
+version: '3.8'
+
+services:
+  # MySQL 数据库
+  mysql:
+    image: mysql:8.0
+    container_name: aicompany-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password}
+      MYSQL_DATABASE: aicompany
+      MYSQL_USER: aicompany
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-aicompany_password}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - aicompany-network
+
+  # Redis 消息队列
+  redis:
+    image: redis:7-alpine
+    container_name: aicompany-redis
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - aicompany-network
+
+  # API Gateway
+  api-gateway:
+    build:
+      context: .
+      dockerfile: orchestrator/gateway/Dockerfile
+    container_name: aicompany-gateway
+    ports:
+      - "8000:8000"
+    environment:
+      - MYSQL_HOST=mysql
+      - REDIS_HOST=redis
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - aicompany-network
+
+  # Orchestrator
+  orchestrator:
+    build:
+      context: .
+      dockerfile: orchestrator/Dockerfile
+    container_name: aicompany-orchestrator
+    ports:
+      - "9000:9000"
+    environment:
+      - MYSQL_HOST=mysql
+      - REDIS_HOST=redis
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - GITHUB_TOKEN=${GITHUB_TOKEN}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - aicompany-network
+
+  # Architect Agent
+  agent-architect:
+    build:
+      context: .
+      dockerfile: agents/Dockerfile
+      args:
+        AGENT_ROLE: architect
+    container_name: aicompany-architect
+    ports:
+      - "8001:8001"
+    environment:
+      - AGENT_ROLE=architect
+      - AGENT_PORT=8001
+      - MYSQL_HOST=mysql
+      - REDIS_HOST=redis
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+    volumes:
+      - ./agents/architect/workspace:/app/workspace
+    depends_on:
+      - orchestrator
+    networks:
+      - aicompany-network
+
+  # Backend Agent
+  agent-backend:
+    build:
+      context: .
+      dockerfile: agents/Dockerfile
+      args:
+        AGENT_ROLE: backend
+    container_name: aicompany-backend
+    ports:
+      - "8002:8002"
+    environment:
+      - AGENT_ROLE=backend
+      - AGENT_PORT=8002
+      - MYSQL_HOST=mysql
+      - REDIS_HOST=redis
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+    volumes:
+      - ./agents/backend/workspace:/app/workspace
+    depends_on:
+      - orchestrator
+    networks:
+      - aicompany-network
+
+  # Frontend Agent
+  agent-frontend:
+    build:
+      context: .
+      dockerfile: agents/Dockerfile
+      args:
+        AGENT_ROLE: frontend
+    container_name: aicompany-frontend
+    ports:
+      - "8003:8003"
+    environment:
+      - AGENT_ROLE=frontend
+      - AGENT_PORT=8003
+      - MYSQL_HOST=mysql
+      - REDIS_HOST=redis
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+    volumes:
+      - ./agents/frontend/workspace:/app/workspace
+    depends_on:
+      - orchestrator
+    networks:
+      - aicompany-network
+
+  # Tester Agent
+  agent-tester:
+    build:
+      context: .
+      dockerfile: agents/Dockerfile
+      args:
+        AGENT_ROLE: tester
+    container_name: aicompany-tester
+    ports:
+      - "8004:8004"
+    environment:
+      - AGENT_ROLE=tester
+      - AGENT_PORT=8004
+      - MYSQL_HOST=mysql
+      - REDIS_HOST=redis
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+    volumes:
+      - ./agents/tester/workspace:/app/workspace
+    depends_on:
+      - orchestrator
+    networks:
+      - aicompany-network
+
+  # Dashboard
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    container_name: aicompany-dashboard
+    ports:
+      - "3000:80"
+    environment:
+      - VITE_API_URL=http://api-gateway:8000
+    depends_on:
+      - api-gateway
+    networks:
+      - aicompany-network
+
+volumes:
+  mysql_data:
+  redis_data:
+
+networks:
+  aicompany-network:
+    driver: bridge

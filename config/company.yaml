@@ -1,0 +1,82 @@
+# AI Company Configuration
+
+company:
+  name: "AI Company"
+  version: "0.1.0"
+
+# Agent 配置
+agents:
+  architect:
+    enabled: true
+    port: 8001
+    model: "anthropic/claude-sonnet-4-6"
+    workspace: "agents/architect/workspace"
+    max_iterations: 40
+
+  backend:
+    enabled: true
+    port: 8002
+    model: "anthropic/claude-sonnet-4-6"
+    workspace: "agents/backend/workspace"
+    max_iterations: 40
+
+  frontend:
+    enabled: true
+    port: 8003
+    model: "anthropic/claude-sonnet-4-6"
+    workspace: "agents/frontend/workspace"
+    max_iterations: 40
+
+  tester:
+    enabled: true
+    port: 8004
+    model: "anthropic/claude-haiku-4-5"  # 测试任务使用更经济的模型
+    workspace: "agents/tester/workspace"
+    max_iterations: 30
+
+# Orchestrator 配置
+orchestrator:
+  port: 9000
+  heartbeat_interval: 60  # 秒
+  task_timeout: 3600  # 秒
+
+# API Gateway 配置
+gateway:
+  host: "0.0.0.0"
+  port: 8000
+  cors_origins:
+    - "http://localhost:3000"
+    - "http://127.0.0.1:3000"
+
+# GitHub 集成
+github:
+  enabled: true
+  project_id: null  # 从环境变量或数据库读取
+  sync_interval: 300  # 秒
+
+# LLM Provider 配置 (OpenRouter)
+provider:
+  name: "openrouter"
+  api_base: "https://openrouter.ai/api/v1"
+  default_model: "anthropic/claude-sonnet-4-6"
+  temperature: 0.1
+  max_tokens: 8192
+
+# 任务路由规则
+routing:
+  rules:
+    - pattern: "architecture|design|system"
+      agent: "architect"
+    - pattern: "api|backend|database|mysql"
+      agent: "backend"
+    - pattern: "ui|frontend|react|component|style"
+      agent: "frontend"
+    - pattern: "test|testing|qa|bug|verify"
+      agent: "tester"
+
+# 工作流配置
+workflow:
+  auto_assign: true
+  require_review: true
+  max_retries: 3
+  escalation_timeout: 1800  # 秒，超时后通知人工

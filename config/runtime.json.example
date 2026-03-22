@@ -1,0 +1,53 @@
+{
+  "git": {
+    "token": "${GITHUB_TOKEN}",
+    "repository": "YESO12138/Test"
+  },
+  "providers": {
+    "openrouter": {
+      "api_key": "${OPENROUTER_API_KEY}",
+      "api_base": "https://coding.dashscope.aliyuncs.com/v1"
+    },
+    "openai": {
+      "api_key": "${OPENAI_API_KEY}",
+      "api_base": "https://coding.dashscope.aliyuncs.com/v1"
+    }
+  },
+  "agents": {
+    "architect": {
+      "model": "glm-5",
+      "temperature": 0.1,
+      "max_tokens": 8192,
+      "provider": "openai",
+      "api_base": "https://coding.dashscope.aliyuncs.com/v1"
+    },
+    "backend": {
+      "model": "glm-5",
+      "temperature": 0.1,
+      "max_tokens": 8192,
+      "provider": "openai",
+      "api_base": "https://coding.dashscope.aliyuncs.com/v1"
+    },
+    "frontend": {
+      "model": "glm-5",
+      "provider": "openai",
+      "temperature": 0.1,
+      "max_tokens": 8192
+    },
+    "tester": {
+      "model": "glm-5",
+      "provider": "openai",
+      "temperature": 0.1,
+      "max_tokens": 8192
+    }
+  },
+  "agent_endpoints": {
+    "architect": "http://localhost:8001",
+    "backend": "http://localhost:8002",
+    "frontend": "http://localhost:8003",
+    "tester": "http://localhost:8004"
+  },
+  "webhook": {
+    "secret": "${WEBHOOK_SECRET}"
+  }
+}
