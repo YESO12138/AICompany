@@ -6,10 +6,10 @@ services:
     image: mysql:8.0
     container_name: aicompany-mysql
     environment:
-      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password}
       MYSQL_DATABASE: aicompany
       MYSQL_USER: aicompany
-      MYSQL_PASSWORD: aicompany_password
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-aicompany_password}
     ports:
       - "3307:3306"
     volumes:
